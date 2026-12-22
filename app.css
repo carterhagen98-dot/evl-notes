@@ -76,3 +76,13 @@ h2[data-a].n-has,h3[data-a].n-has,p[data-a].n-has,li[data-a].n-has,tr[data-a].n-
 .n-note.n-new{background:#FFF6D6}
 .n-steps{padding-left:24px;margin:10px 0 14px}.n-steps li{margin-bottom:8px}
 @media(max-width:860px){#how{font-size:0}#how::after{content:"?";font-size:16px}}
+
+.n-sorted{font:600 11px "Geist Mono",monospace;background:var(--grey);display:inline-block;padding:3px 7px;margin:7px 0 0}
+@media(max-width:860px){
+ .n-top{flex-wrap:wrap;height:auto}.n-tabs,.n-actions{width:100%}.n-top button{flex:1;height:44px}
+ .n-tabs{border-bottom:2px solid var(--ink)}.n-tabs button:last-child{border-right:0}.n-actions button:first-child{border-left:0}
+ #how{font-size:13.5px}#how::after{content:none}
+ .n-rail{top:94px}html{scroll-padding-top:104px}
+}
+.pill{white-space:nowrap}
+@media(max-width:860px){.pill{padding:1px 4px;letter-spacing:0}th{width:auto!important}}

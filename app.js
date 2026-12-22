@@ -22,7 +22,7 @@ document.querySelectorAll('.page').forEach(p=>{let i=0;
     e.dataset.a=p.dataset.p+'-'+i++})});
 const el=a=>a&&document.querySelector(`[data-a="${CSS.escape(a)}"]`);
 const label=e=>{const t=e.innerText.replace(/\s+/g,' ').trim();return t.length>90?t.slice(0,90).replace(/\s\S*$/,'')+'...':t};
-const where=a=>{if(!a)return'General';const[d,p]=a.split('-');return(d==='0'?'Overview':'Districts')+', page '+p};
+const where=a=>{if(!a)return'General';const[d,p]=a.split('-');return['Overview','Districts','Harness'][d]+', page '+p};
 
 const SK='evl-notes-v1'; let notes=[];
 const valid=n=>n&&typeof n.id==='string'&&(n.del||typeof n.t==='string');
@@ -59,6 +59,7 @@ function render(){
     c.append(mk('div','n-meta',`${n.w} · ${n.k} · ${where(n.a)}`));
     if(n.a){const q=mk('button','n-on',n.q);q.onclick=()=>jump(n.a);c.append(q)}
     c.append(mk('p','n-body',n.t));
+    if(n.s)c.append(mk('p','n-sorted','Sorted: '+n.s));
     const l=mk('div','n-links'),ed=mk('button','','Edit'),de=mk('button','','Delete');
     ed.onclick=()=>{if(e)jump(n.a);open(e,n)};
     de.onclick=()=>{if(confirm('Delete this note?')){notes=notes.map(x=>x.id===n.id?{id:n.id,del:true,at:Date.now()}:x);store();render();sync()}};
@@ -115,7 +116,7 @@ $('dclose').onclick=()=>$('dialog').close();
 
 const firsts=[...document.querySelectorAll('[data-doc-start]')],tabs=[...document.querySelectorAll('.n-tabs button')];
 tabs.forEach((b,i)=>b.onclick=()=>firsts[i].scrollIntoView());
-const spy=()=>{const i=firsts[1].getBoundingClientRect().top<innerHeight/2?1:0;tabs.forEach((b,j)=>b.setAttribute('aria-current',i===j))};
+const spy=()=>{const i=firsts.filter(f=>f.getBoundingClientRect().top<innerHeight/2).length-1;tabs.forEach((b,j)=>b.setAttribute('aria-current',i===j))};
 addEventListener('scroll',spy,{passive:true});spy();render();
 /* live sync: one JSON file in a private repo, merged by note id, newest edit wins */
 const cfg=JSON.parse(document.getElementById('people').dataset.sync||'null');
