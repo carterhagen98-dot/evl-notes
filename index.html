@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Working notes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23111' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23F2C230' d='M2 2h7v7H2z'/%3E%3Cpath fill='%231F45C8' d='M10 2h4v12h-4z'/%3E%3Cpath fill='%23D8432E' d='M2 10h7v4H2z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="app.css">
+</head><body>
+<header class="n-top" hidden>
+  <nav class="n-tabs"><button data-doc="0">1 Overview</button><button data-doc="1">2 Districts</button></nav>
+  <div class="n-actions"><button class="n-open" id="toggle">Notes <b id="count">0</b></button><button class="n-send" id="send">Send notes</button></div>
+</header>
+<div class="n-wrap">
+  <main id="docs"><p class="n-msg" id="msg">Opening…</p></main>
+  <aside class="n-rail" id="rail" hidden aria-label="Notes">
+    <div class="n-railhead"><h2>Notes</h2><button id="close" aria-label="Close notes">×</button></div>
+    <p class="n-help">Click any part of the page to write a note on it. Notes save in this browser as you go. When you're done, hit Send notes.</p>
+    <div id="list"></div>
+    <button class="n-general" id="general">+ Add a general note</button>
+  </aside>
+</div>
+<div class="n-pop" id="pop" role="dialog" aria-label="Write a note" hidden>
+  <p class="n-quote" id="quote"></p>
+  <div class="n-kinds" id="kinds"></div>
+  <textarea id="text" rows="4" placeholder="What do you think?" aria-label="Your note"></textarea>
+  <div class="n-row"><button id="cancel">Cancel</button><button class="n-save" id="save">Save note</button></div>
+</div>
+<dialog class="n-dialog" id="dialog">
+  <h2>Send your notes</h2>
+  <p id="dtext"></p>
+  <textarea id="out" rows="9" readonly aria-label="Your notes as text"></textarea>
+  <div class="n-row"><button id="dclose">Close</button><button id="copy">Copy</button><button class="n-save" id="share">Share…</button></div>
+</dialog>
+<div class="n-toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body></html>
