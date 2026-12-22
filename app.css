@@ -69,3 +69,10 @@ h2[data-a].n-has,h3[data-a].n-has,p[data-a].n-has,li[data-a].n-has,tr[data-a].n-
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media print{.n-top,.n-rail,.n-pop,.n-toast{display:none!important}.n-wrap{padding:0}.page{margin:0;box-shadow:none}}
+
+.n-live{font-size:13px;color:#555;padding-left:17px;position:relative}
+.n-live::before{content:"";position:absolute;left:0;top:5px;width:9px;height:9px;background:#999}
+.n-live[data-on=true]::before{background:var(--blue)}.n-live[data-on=false]::before{background:var(--red)}
+.n-note.n-new{background:#FFF6D6}
+.n-steps{padding-left:24px;margin:10px 0 14px}.n-steps li{margin-bottom:8px}
+@media(max-width:860px){#how{font-size:0}#how::after{content:"?";font-size:16px}}

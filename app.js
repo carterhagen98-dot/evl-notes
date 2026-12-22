@@ -25,35 +25,43 @@ const label=e=>{const t=e.innerText.replace(/\s+/g,' ').trim();return t.length>9
 const where=a=>{if(!a)return'General';const[d,p]=a.split('-');return(d==='0'?'Overview':'Districts')+', page '+p};
 
 const SK='evl-notes-v1'; let notes=[];
-const valid=n=>n&&typeof n.id==='string'&&typeof n.t==='string';
+const valid=n=>n&&typeof n.id==='string'&&(n.del||typeof n.t==='string');
+const live=()=>notes.filter(n=>!n.del);
+const merge=(a,b)=>{const m=new Map(a.map(n=>[n.id,n]));b.forEach(n=>{const o=m.get(n.id);if(!o||(n.at||0)>(o.at||0))m.set(n.id,n)});return[...m.values()]};
 try{notes=JSON.parse(localStorage.getItem(SK)||'[]').filter(valid)}catch{}
 const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),2600)};
 const store=()=>{try{localStorage.setItem(SK,JSON.stringify(notes));return true}catch{toast("This browser won't save notes. Send them before you close the tab.");return false}};
+
+/* notes that ship with the page; a later edit or delete wins over these */
+try{const s=JSON.parse($('seed').textContent).map(({page,find,...n})=>{
+  const e=[...document.querySelectorAll(`.page[data-p="${page}"] [data-a]`)].find(x=>x.textContent.replace(/\s+/g,' ').trim().startsWith(find));
+  return{...n,a:e?e.dataset.a:'',q:n.q||(e?label(e):'')}});
+  notes=merge(s,notes);store()}catch{}
 
 /* notes arriving inside a link */
 if(params.get('n')){try{
   const b=un64(params.get('n')), raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},ck,b.slice(12));
   const inc=JSON.parse(new TextDecoder().decode(await pipe(raw,new DecompressionStream('deflate-raw')))).filter(valid);
-  const m=new Map(notes.map(n=>[n.id,n])); inc.forEach(n=>{const o=m.get(n.id);if(!o||(n.at||0)>=(o.at||0))m.set(n.id,n)});
-  notes=[...m.values()]; store(); setTimeout(()=>toast(inc.length+(inc.length===1?' note':' notes')+' loaded from the link'),300); $('rail').classList.add('on');
+  notes=merge(notes,inc); store(); setTimeout(()=>toast(inc.length+(inc.length===1?' note':' notes')+' loaded from the link'),300); $('rail').classList.add('on');
 }catch{toast("The notes in that link didn't load. The text of the message still has them.")}
 history.replaceState(null,'','#'+new URLSearchParams({k:key,w:me}))}
 
+const fresh=new Set();
 const order=n=>{const e=el(n.a);return e?[...document.querySelectorAll('[data-a]')].indexOf(e):1e6};
-const sorted=()=>notes.map(n=>[order(n),n]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const sorted=()=>live().map(n=>[order(n),n]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 function render(){
-  $('count').textContent=notes.length;
+  $('count').textContent=live().length;
   document.querySelectorAll('.n-has').forEach(e=>e.classList.remove('n-has'));
   $('list').replaceChildren(...sorted().map(n=>{
     const e=el(n.a); if(e)e.classList.add('n-has');
-    const c=mk('div','n-note'); c.dataset.k=n.k;
+    const c=mk('div','n-note'); c.dataset.k=n.k; if(fresh.has(n.id))c.classList.add('n-new');
     c.append(mk('div','n-meta',`${n.w} · ${n.k} · ${where(n.a)}`));
     if(n.a){const q=mk('button','n-on',n.q);q.onclick=()=>jump(n.a);c.append(q)}
     c.append(mk('p','n-body',n.t));
     const l=mk('div','n-links'),ed=mk('button','','Edit'),de=mk('button','','Delete');
     ed.onclick=()=>{if(e)jump(n.a);open(e,n)};
-    de.onclick=()=>{if(confirm('Delete this note?')){notes=notes.filter(x=>x.id!==n.id);store();render()}};
+    de.onclick=()=>{if(confirm('Delete this note?')){notes=notes.map(x=>x.id===n.id?{id:n.id,del:true,at:Date.now()}:x);store();render();sync()}};
     l.append(ed,de);c.append(l);return c}));
 }
 function jump(a){const e=el(a);if(!e)return;if(innerWidth<=1220)$('rail').classList.remove('on');
@@ -74,9 +82,9 @@ function open(e,n){
 const dirty=()=>!$('pop').hidden&&$('text').value.trim()&&$('text').value!==(cur.n?cur.n.t:'');
 function shut(){$('pop').hidden=true;cur=null}
 function save(){const t=$('text').value.trim();if(!t){$('text').focus();return}
-  if(cur.n)Object.assign(cur.n,{t,k:kind,at:Date.now()});
+  if(cur.n){const v={...cur.n,t,k:kind,at:Date.now()};notes=notes.map(x=>x.id===v.id?v:x)}
   else notes.push({id:crypto.randomUUID().slice(0,8),a:cur.e?cur.e.dataset.a:'',q:cur.q,t,k:kind,w:me,at:Date.now()});
-  const ok=store();shut();render();if(ok)toast('Note saved')}
+  const ok=store();shut();render();if(ok)toast('Note saved');sync()}
 $('save').onclick=save;$('cancel').onclick=shut;
 $('text').onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))save()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pop').hidden&&!dirty())shut()});
@@ -91,8 +99,8 @@ $('toggle').onclick=()=>$('rail').classList.toggle('on');$('close').onclick=()=>
 /* sending: readable text plus a link that reopens the page with the notes in place */
 $('send').onclick=async()=>{
   if(dirty()){toast('Save the note you have open first');$('text').focus();return}
-  if(!notes.length){toast('No notes yet. Click any part of the page to add one.');return}
-  const packed=await pipe(new TextEncoder().encode(JSON.stringify(notes)),new CompressionStream('deflate-raw'));
+  if(!live().length){toast('No notes yet. Click any part of the page to add one.');return}
+  const packed=await pipe(new TextEncoder().encode(JSON.stringify(live())),new CompressionStream('deflate-raw'));
   const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},ck,packed));
   const all=new Uint8Array(12+c.length);all.set(iv);all.set(c,12);
   const other=document.getElementById('people').dataset.names.split(',').find(n=>n!==me);
@@ -109,6 +117,43 @@ const firsts=[...document.querySelectorAll('[data-doc-start]')],tabs=[...documen
 tabs.forEach((b,i)=>b.onclick=()=>firsts[i].scrollIntoView());
 const spy=()=>{const i=firsts[1].getBoundingClientRect().top<innerHeight/2?1:0;tabs.forEach((b,j)=>b.setAttribute('aria-current',i===j))};
 addEventListener('scroll',spy,{passive:true});spy();render();
+/* live sync: one JSON file in a private repo, merged by note id, newest edit wins */
+const cfg=JSON.parse(document.getElementById('people').dataset.sync||'null');
+let busy=false,again=false,first=true;
+const status=(on,m)=>{$('live').textContent=m;$('live').dataset.on=on;$('send').hidden=on};
+const same=(a,b)=>{const f=x=>JSON.stringify([...x].sort((p,q)=>p.id<q.id?-1:1).map(n=>[n.id,n.at,!!n.del]));return f(a)===f(b)};
+async function sync(){
+  if(!cfg)return; if(busy){again=true;return} busy=true;
+  try{
+    const H={Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'},url=`${cfg.api}/repos/${cfg.repo}/contents/${cfg.path}`;
+    for(let i=0;;i++){
+      const r=await fetch(url,{headers:H,cache:'no-store'}); if(!r.ok&&r.status!==404)throw new Error(r.status);
+      const j=r.ok?await r.json():null,remote=j?JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g,'')),c=>c.charCodeAt(0)))).filter(valid):[];
+      const had=new Map(notes.map(n=>[n.id,n.at])),m=merge(remote,notes);
+      if(!same(m,notes)){
+        const news=m.filter(n=>!n.del&&n.w!==me&&had.get(n.id)!==n.at);
+        notes=m;store();if(!first){news.forEach(n=>fresh.add(n.id));if(news.length)toast(news.length===1?`${news[0].w} left a note`:`${news.length} new notes`)}render()}
+      first=false;
+      if(same(m,remote))break;
+      let bin='';for(const c of new TextEncoder().encode(JSON.stringify(m,null,1)))bin+=String.fromCharCode(c);
+      const w=await fetch(url,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message:'Notes from '+me,content:btoa(bin),...(j&&{sha:j.sha})})});
+      if(w.ok)break; if((w.status!==409&&w.status!==422)||i>4)throw new Error(w.status);
+      await new Promise(r=>setTimeout(r,300+Math.random()*700));
+    }
+    status(true,'Live. Notes show up for both of you.');
+  }catch{status(false,'Not connected. Notes are saved on this computer and will sync when it reconnects. You can also use Send notes.')}
+  busy=false; if(again){again=false;sync()}
+}
+if(cfg){sync();setInterval(()=>{if(!document.hidden)sync()},8000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});addEventListener('online',sync)}
+else status(false,"Notes save in this browser as you go. When you're done, hit Send notes.");
+
+if(!cfg)$('step3').textContent="When you're done, hit Send notes at the top and text me what it gives you.";
+/* how-to: shows once, then lives behind the How it works button */
+const HK='evl-howto-v1';$('how').onclick=()=>$('howto').showModal();
+$('howgo').onclick=()=>{$('howto').close();try{localStorage.setItem(HK,'1')}catch{}};
+let seen=true;try{seen=localStorage.getItem(HK)}catch{} if(!seen)$('howto').showModal();
+
 /* a second link pasted into an open tab only changes the hash */
 addEventListener('hashchange',()=>location.reload());
 })();

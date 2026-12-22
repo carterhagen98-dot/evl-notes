@@ -9,13 +9,14 @@
 </head><body>
 <header class="n-top" hidden>
   <nav class="n-tabs"><button data-doc="0">1 Overview</button><button data-doc="1">2 Districts</button></nav>
-  <div class="n-actions"><button class="n-open" id="toggle">Notes <b id="count">0</b></button><button class="n-send" id="send">Send notes</button></div>
+  <div class="n-actions"><button id="how">How it works</button><button class="n-open" id="toggle">Notes <b id="count">0</b></button><button class="n-send" id="send" hidden>Send notes</button></div>
 </header>
 <div class="n-wrap">
   <main id="docs"><p class="n-msg" id="msg">Opening…</p></main>
   <aside class="n-rail" id="rail" hidden aria-label="Notes">
     <div class="n-railhead"><h2>Notes</h2><button id="close" aria-label="Close notes">×</button></div>
-    <p class="n-help">Click any part of the page to write a note on it. Notes save in this browser as you go. When you're done, hit Send notes.</p>
+    <p class="n-help">Click any part of the page to write a note on it.</p>
+    <p class="n-live" id="live" role="status">Connecting…</p>
     <div id="list"></div>
     <button class="n-general" id="general">+ Add a general note</button>
   </aside>
@@ -31,6 +32,16 @@
   <p id="dtext"></p>
   <textarea id="out" rows="9" readonly aria-label="Your notes as text"></textarea>
   <div class="n-row"><button id="dclose">Close</button><button id="copy">Copy</button><button class="n-save" id="share">Share…</button></div>
+</dialog>
+<dialog class="n-dialog" id="howto">
+  <h2>How to leave notes</h2>
+  <ol class="n-steps">
+    <li>Click anything on the page: a paragraph, a box, a row in a table.</li>
+    <li>Type what you think and hit Save note. Mark it Like, Question or Change if you want.</li>
+    <li id="step3">That's it. We both see each other's notes within a few seconds.</li>
+  </ol>
+  <p>Not about one specific part? Use "Add a general note" in the Notes panel. You can edit or delete a note any time.</p>
+  <div class="n-row"><button class="n-save" id="howgo">Start reading</button></div>
 </dialog>
 <div class="n-toast" id="toast" role="status"></div>
 <script src="app.js"></script>
